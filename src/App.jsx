@@ -347,7 +347,7 @@ const researchModules = {
           },
           {
             type: 'conf',
-            text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析（Strategic Questioning and Evaluative Rhetoric: A Corpus-Assisted Pragmatic Analysis of Interrogatives in Taiwan Local Councils）（已接受）',
+            text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析（Strategic Questioning and Evaluative Rhetoric: A Corpus-Assisted Pragmatic Analysis of Interrogatives in Taiwan Local Councils）',
           },
           {
             type: 'conf',
@@ -360,7 +360,7 @@ const researchModules = {
         list: [
           {
             type: 'journal',
-            badge: 'TSSCI第二級 · 已接受',
+            badge: 'TSSCI第二級',
             text: '臺灣高中公民與社會教科書學術詞彙之比較研究',
           },
           {
@@ -534,7 +534,7 @@ const CRUISE_INTERNATIONAL_MODULE = {
         },
         {
           type: 'conf',
-          text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析（Strategic Questioning and Evaluative Rhetoric: A Corpus-Assisted Pragmatic Analysis of Interrogatives in Taiwan Local Councils）（已接受）',
+          text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析（Strategic Questioning and Evaluative Rhetoric: A Corpus-Assisted Pragmatic Analysis of Interrogatives in Taiwan Local Councils)',
         },
         {
           type: 'conf',
