@@ -508,6 +508,12 @@ const researchModules = {
         tag: '詞頻常模',
         url: 'https://twvocfreqexam.streamlit.app/',
       },
+      {
+        name: '🤖 耳尖偵探社',
+        desc: '透過線上遊戲方式，幫助學習者習得常見偏誤語音。',
+        tag: '數位輔助教學',
+        url: 'https://tinyurl.com/5yj7xyvp/',
+      },
     ],
   },
 };
