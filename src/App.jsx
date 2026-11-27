@@ -347,7 +347,7 @@ const researchModules = {
           },
           {
             type: 'conf',
-            text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析（Strategic Questioning and Evaluative Rhetoric: A Corpus-Assisted Pragmatic Analysis of Interrogatives in Taiwan Local Councils）',
+            text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析（Strategic Questioning and Evaluative Rhetoric: A Corpus-Assisted Pragmatic Analysis of Interrogatives in Taiwan Local Councils）（已接受）',
           },
           {
             type: 'conf',
@@ -360,7 +360,7 @@ const researchModules = {
         list: [
           {
             type: 'journal',
-            badge: 'TSSCI第二級',
+            badge: 'TSSCI第二級 · 已接受',
             text: '臺灣高中公民與社會教科書學術詞彙之比較研究',
           },
           {
@@ -508,12 +508,6 @@ const researchModules = {
         tag: '詞頻常模',
         url: 'https://twvocfreqexam.streamlit.app/',
       },
-      {
-        name: '🤖 耳尖偵探社',
-        desc: '透過線上遊戲方式，幫助學習者習得常見偏誤語音。',
-        tag: '數位輔助教學',
-        url: 'https://tinyurl.com/5yj7xyvp/',
-      },
     ],
   },
 };
@@ -540,7 +534,7 @@ const CRUISE_INTERNATIONAL_MODULE = {
         },
         {
           type: 'conf',
-          text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析（Strategic Questioning and Evaluative Rhetoric: A Corpus-Assisted Pragmatic Analysis of Interrogatives in Taiwan Local Councils)',
+          text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析（Strategic Questioning and Evaluative Rhetoric: A Corpus-Assisted Pragmatic Analysis of Interrogatives in Taiwan Local Councils）（已接受）',
         },
         {
           type: 'conf',
@@ -694,16 +688,17 @@ function createAuxiliaryIslandsGrandPath() {
   return new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.08);
 }
 
+// ★ 已優化：外海渡輪中環航道控制點外擴，完全避開櫻花沙龍島與海龜巡游區 ★
 function createOuterFerryRoute() {
   const pts = [
     new THREE.Vector3(0.0, -0.82, -23.5),
-    new THREE.Vector3(20.5, -0.82, -16.5),
-    new THREE.Vector3(24.5, -0.82, 0.0),
-    new THREE.Vector3(20.5, -0.82, 16.5),
-    new THREE.Vector3(0.0, -0.82, 23.5),
-    new THREE.Vector3(-20.5, -0.82, 16.5),
-    new THREE.Vector3(-24.5, -0.82, 0.0),
-    new THREE.Vector3(-20.5, -0.82, -16.5),
+    new THREE.Vector3(21.0, -0.82, -16.0),
+    new THREE.Vector3(25.2, -0.82, 0.0),
+    new THREE.Vector3(29.2, -0.82, 19.5),
+    new THREE.Vector3(0.0, -0.82, 24.5),
+    new THREE.Vector3(-21.0, -0.82, 16.5),
+    new THREE.Vector3(-25.2, -0.82, 0.0),
+    new THREE.Vector3(-21.0, -0.82, -16.5),
   ];
   return new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.45);
 }
@@ -712,8 +707,8 @@ function createOuterFerryRoute() {
 // 5. 三座特色主橋 + 普通簡約石板平橋 (全數開啟 castShadow 與 receiveShadow)
 // ==========================================
 function ArchBridge({ start, end }) {
-  const { sceneMode, setToastMessage } = useIslandStore();
-  const isNight = sceneMode === 'night';
+  const isNight = useIslandStore((s) => s.sceneMode === 'night');
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
   const midX = (start[0] + end[0]) / 2;
   const midZ = (start[2] + end[2]) / 2;
   const length = Math.hypot(end[0] - start[0], end[2] - start[2]);
@@ -784,13 +779,29 @@ function ArchBridge({ start, end }) {
 }
 
 function CableStayedBridge({ start, end }) {
-  const { sceneMode, setToastMessage } = useIslandStore();
-  const isNight = sceneMode === 'night';
+  const isNight = useIslandStore((s) => s.sceneMode === 'night');
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
   const midX = (start[0] + end[0]) / 2;
   const midZ = (start[2] + end[2]) / 2;
   const length = Math.hypot(end[0] - start[0], end[2] - start[2]);
   const angle = Math.atan2(end[2] - start[2], end[0] - start[0]);
   const cableAnchors = useMemo(() => [-2.1, -1.4, -0.7, 0.7, 1.4, 2.1], []);
+
+  const cablePointPairs = useMemo(() => {
+    const pairs = [];
+    [0.68, -0.68].forEach((zSide, sIdx) => {
+      cableAnchors.forEach((ax, cIdx) => {
+        pairs.push({
+          key: `${sIdx}-${cIdx}`,
+          points: [
+            [0, 2.38, zSide],
+            [ax, 0.15, zSide],
+          ],
+        });
+      });
+    });
+    return pairs;
+  }, [cableAnchors]);
 
   return (
     <group
@@ -836,26 +847,21 @@ function CableStayedBridge({ start, end }) {
           />
         </mesh>
 
-        {[0.68, -0.68].map((zSide, sIdx) =>
-          cableAnchors.map((ax, cIdx) => (
-            <Line
-              key={`${sIdx}-${cIdx}`}
-              points={[
-                [0, 2.38, zSide],
-                [ax, 0.15, zSide],
-              ]}
-              color={isNight ? '#fde047' : '#f8fafc'}
-              lineWidth={1.8}
-            />
-          ))
-        )}
+        {cablePointPairs.map((pair) => (
+          <Line
+            key={pair.key}
+            points={pair.points}
+            color={isNight ? '#fde047' : '#f8fafc'}
+            lineWidth={1.8}
+          />
+        ))}
       </group>
     </group>
   );
 }
 
 function WoodenBridge({ start, end }) {
-  const { setToastMessage } = useIslandStore();
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
   const midX = (start[0] + end[0]) / 2;
   const midZ = (start[2] + end[2]) / 2;
   const length = Math.hypot(end[0] - start[0], end[2] - start[2]);
@@ -946,13 +952,15 @@ function SimpleFlatBridge({ start, end }) {
 }
 
 // ==========================================
-// 6. 連結外海無人島的「觀光渡輪」與航線標示
+// 6. 連結外海無人島的「觀光渡輪」與航線標示 (支援 DOM 標籤點擊)
 // ==========================================
 function SightseeingFerrySystem({ ferryCurve }) {
   const ferry1Ref = useRef();
   const ferry2Ref = useRef();
-  const { isPaused, showLabels, sceneMode, setToastMessage } = useIslandStore();
-  const isNight = sceneMode === 'night';
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const isNight = useIslandStore((s) => s.sceneMode === 'night');
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
 
   const routePoints = useMemo(() => ferryCurve.getPoints(100), [ferryCurve]);
 
@@ -978,47 +986,51 @@ function SightseeingFerrySystem({ ferryCurve }) {
     });
   });
 
-  const renderFerryMesh = (name, roofColor) => (
-    <group
-      scale={[0.82, 0.82, 0.82]}
-      onClick={(e) => {
-        e.stopPropagation();
-        setToastMessage(`⛴️ ${name}：正沿著中環專屬航道串聯四座外海無人島！`);
-      }}
-    >
-      <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.35, 0.38, 2.8]} />
-        <meshStandardMaterial color="#ffffff" />
-      </mesh>
-      <mesh position={[0, 0.2, 1.65]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <coneGeometry args={[0.68, 0.7, 4]} />
-        <meshStandardMaterial color="#f97316" />
-      </mesh>
-      <mesh position={[0, 0.58, -0.1]} castShadow receiveShadow>
-        <boxGeometry args={[1.15, 0.45, 2.0]} />
-        <meshStandardMaterial color="#f8fafc" />
-      </mesh>
-      <mesh position={[0, 0.6, -0.05]}>
-        <boxGeometry args={[1.18, 0.22, 1.65]} />
-        <meshStandardMaterial
-          color={isNight ? '#fde047' : '#38bdf8'}
-          emissive={isNight ? '#f59e0b' : '#0284c7'}
-          emissiveIntensity={isNight ? 2.0 : 0.3}
-        />
-      </mesh>
-      <mesh position={[0, 0.95, -0.15]} castShadow>
-        <boxGeometry args={[1.05, 0.12, 1.5]} />
-        <meshStandardMaterial color={roofColor} />
-      </mesh>
-      {showLabels && (
-        <Html position={[0, 1.55, 0]} center distanceFactor={26}>
-          <div className="bg-orange-600/95 text-white px-2.5 py-0.5 rounded-full text-[9px] font-extrabold shadow border border-orange-300 whitespace-nowrap cursor-pointer">
-            ⛴️ {name}
-          </div>
-        </Html>
-      )}
-    </group>
-  );
+  const renderFerryMesh = (name, roofColor) => {
+    const handleFerryClick = (e) => {
+      e.stopPropagation();
+      setToastMessage(`⛴️ ${name}：正沿著中環專屬航道串聯四座外海無人島！`);
+    };
+
+    return (
+      <group scale={[0.82, 0.82, 0.82]} onClick={handleFerryClick}>
+        <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
+          <boxGeometry args={[1.35, 0.38, 2.8]} />
+          <meshStandardMaterial color="#ffffff" />
+        </mesh>
+        <mesh position={[0, 0.2, 1.65]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+          <coneGeometry args={[0.68, 0.7, 4]} />
+          <meshStandardMaterial color="#f97316" />
+        </mesh>
+        <mesh position={[0, 0.58, -0.1]} castShadow receiveShadow>
+          <boxGeometry args={[1.15, 0.45, 2.0]} />
+          <meshStandardMaterial color="#f8fafc" />
+        </mesh>
+        <mesh position={[0, 0.6, -0.05]}>
+          <boxGeometry args={[1.18, 0.22, 1.65]} />
+          <meshStandardMaterial
+            color={isNight ? '#fde047' : '#38bdf8'}
+            emissive={isNight ? '#f59e0b' : '#0284c7'}
+            emissiveIntensity={isNight ? 2.0 : 0.3}
+          />
+        </mesh>
+        <mesh position={[0, 0.95, -0.15]} castShadow>
+          <boxGeometry args={[1.05, 0.12, 1.5]} />
+          <meshStandardMaterial color={roofColor} />
+        </mesh>
+        {showLabels && (
+          <Html position={[0, 1.55, 0]} center distanceFactor={26}>
+            <div
+              onClick={handleFerryClick}
+              className="bg-orange-600/95 text-white px-2.5 py-0.5 rounded-full text-[9px] font-extrabold shadow border border-orange-300 whitespace-nowrap cursor-pointer hover:scale-105 transition-transform"
+            >
+              ⛴️ {name}
+            </div>
+          </Html>
+        )}
+      </group>
+    );
+  };
 
   return (
     <group>
@@ -1038,7 +1050,7 @@ function SightseeingFerrySystem({ ferryCurve }) {
 }
 
 // ==========================================
-// 7. 國際巨型郵輪「EUREKA 黑潮號」與 8 國傳統服飾貴賓
+// 7. 國際巨型郵輪「EUREKA 黑潮號」與 8 國傳統服飾貴賓 (支援 DOM 標籤點擊)
 // ==========================================
 const EIGHT_NATIONS_PASSENGERS = [
   {
@@ -1126,7 +1138,8 @@ const EIGHT_NATIONS_PASSENGERS = [
 function TraditionalPassenger({ data, index }) {
   const armRef = useRef();
   const bodyRef = useRef();
-  const { isPaused, showLabels } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
 
   useFrame(({ clock }) => {
     if (isPaused) return;
@@ -1259,8 +1272,11 @@ function TraditionalPassenger({ data, index }) {
 }
 
 function InternationalCruiseShip({ cruiseCurve, shipRef }) {
-  const { isPaused, showLabels, sceneMode, isFollowingCruise, startFollowingCruise } = useIslandStore();
-  const isNight = sceneMode === 'night';
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const isNight = useIslandStore((s) => s.sceneMode === 'night');
+  const isFollowingCruise = useIslandStore((s) => s.isFollowingCruise);
+  const startFollowingCruise = useIslandStore((s) => s.startFollowingCruise);
 
   useFrame(({ clock }) => {
     if (isPaused || !shipRef.current) return;
@@ -1345,6 +1361,7 @@ function InternationalCruiseShip({ cruiseCurve, shipRef }) {
       {showLabels && (
         <Html position={[0, 4.1, 0]} center distanceFactor={28}>
           <div
+            onClick={handleInspectCruise}
             className={`px-3 py-1 rounded-full text-[10px] font-black shadow-xl border whitespace-nowrap cursor-pointer transition-transform ${
               isFollowingCruise
                 ? 'bg-rose-600 text-white border-amber-200 scale-110'
@@ -1366,7 +1383,9 @@ function FlyingHelicopter() {
   const heliRef = useRef();
   const mainRotorRef = useRef();
   const tailRotorRef = useRef();
-  const { isPaused, showLabels, setToastMessage } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
 
   useFrame(({ clock }) => {
     if (isPaused) return;
@@ -1387,16 +1406,13 @@ function FlyingHelicopter() {
     if (tailRotorRef.current) tailRotorRef.current.rotation.x += 0.6;
   });
 
+  const handleHeliClick = (e) => {
+    e.stopPropagation();
+    setToastMessage('🚁 空中巡航直升機！');
+  };
+
   return (
-    <group
-      ref={heliRef}
-      position={[15, 11.2, 0]}
-      scale={[0.78, 0.78, 0.78]}
-      onClick={(e) => {
-        e.stopPropagation();
-        setToastMessage('🚁 空中巡航直升機！');
-      }}
-    >
+    <group ref={heliRef} position={[15, 11.2, 0]} scale={[0.78, 0.78, 0.78]} onClick={handleHeliClick}>
       <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
         <capsuleGeometry args={[0.62, 0.9, 12, 16]} />
         <meshStandardMaterial color="#e05a47" />
@@ -1443,7 +1459,10 @@ function FlyingHelicopter() {
       </group>
       {showLabels && (
         <Html position={[0, 1.65, 0]} center distanceFactor={26}>
-          <div className="bg-rose-600/95 text-white px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow whitespace-nowrap cursor-pointer">
+          <div
+            onClick={handleHeliClick}
+            className="bg-rose-600/95 text-white px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow whitespace-nowrap cursor-pointer hover:scale-105 transition-transform"
+          >
             🚁 空中巡航號
           </div>
         </Html>
@@ -1454,7 +1473,7 @@ function FlyingHelicopter() {
 
 function FluffyCloud({ position, scale = 1, speed = 0.18 }) {
   const cloudRef = useRef();
-  const { isPaused } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
   useFrame(({ clock }) => {
     if (!isPaused && cloudRef.current) {
       cloudRef.current.position.x = position[0] + Math.sin(clock.getElapsedTime() * speed) * 2.5;
@@ -1480,7 +1499,7 @@ function FluffyCloud({ position, scale = 1, speed = 0.18 }) {
 
 function SeagullFlock() {
   const flockRef = useRef();
-  const { isPaused } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
   const birds = useMemo(
     () => [
       [0, 0, 0],
@@ -1513,9 +1532,10 @@ function SeagullFlock() {
   );
 }
 
+// ★ R3F v8 / v9 全相容 bufferAttribute 寫法 ★
 function SnowParticles({ active }) {
   const pointsRef = useRef();
-  const { isPaused } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
   const count = 550;
 
   const positions = useMemo(() => {
@@ -1545,7 +1565,7 @@ function SnowParticles({ active }) {
   return (
     <points ref={pointsRef}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" count={count} array={positions} itemSize={3} />
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
       <pointsMaterial size={0.28} color="#ffffff" transparent opacity={0.88} />
     </points>
@@ -1556,8 +1576,7 @@ function SnowParticles({ active }) {
 // 9. 景觀物件：樹木、夜間發光路燈、噴泉、太陽能板、攤販
 // ==========================================
 function CuteTree({ position, scale = 1, color = '#52b788' }) {
-  const { sceneMode } = useIslandStore();
-  const isSnow = sceneMode === 'snow';
+  const isSnow = useIslandStore((s) => s.sceneMode === 'snow');
   const topColor = isSnow ? '#f8fafc' : color;
 
   return (
@@ -1579,7 +1598,7 @@ function CuteTree({ position, scale = 1, color = '#52b788' }) {
 }
 
 function StreetLamp({ position }) {
-  const { sceneMode } = useIslandStore();
+  const sceneMode = useIslandStore((s) => s.sceneMode);
   const isLit = sceneMode === 'night' || sceneMode === 'sunset' || sceneMode === 'dawn';
   const isNight = sceneMode === 'night';
 
@@ -1632,7 +1651,7 @@ function SolarPanelArray({ position, rotation = [0, 0, 0] }) {
 
 function MiniFountain({ position, scale = 0.65 }) {
   const dropsRef = useRef([]);
-  const { isPaused } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
   const dropData = useMemo(
     () =>
       Array.from({ length: 12 }, (_, i) => ({
@@ -1686,8 +1705,10 @@ function MiniFountain({ position, scale = 0.65 }) {
 
 function SausageStand({ position, rotation = [0, 0, 0] }) {
   const smokeRef = useRef();
-  const { isPaused, showLabels, sceneMode, setToastMessage } = useIslandStore();
-  const isNight = sceneMode === 'night';
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const isNight = useIslandStore((s) => s.sceneMode === 'night');
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
 
   useFrame(({ clock }) => {
     if (isPaused || !smokeRef.current) return;
@@ -1696,23 +1717,20 @@ function SausageStand({ position, rotation = [0, 0, 0] }) {
     smokeRef.current.scale.setScalar(0.12 + s * 0.18);
   });
 
+  const handleDiceClick = (e) => {
+    e.stopPropagation();
+    const dice =
+      Math.floor(Math.random() * 6) +
+      1 +
+      Math.floor(Math.random() * 6) +
+      1 +
+      Math.floor(Math.random() * 6) +
+      1;
+    setToastMessage(`🌭 十八豆仔開骰！你擲出了 ${dice} 點，老闆請吃一根炭烤飛魚卵香腸！`);
+  };
+
   return (
-    <group
-      position={position}
-      rotation={rotation}
-      scale={[0.58, 0.58, 0.58]}
-      onClick={(e) => {
-        e.stopPropagation();
-        const dice =
-          Math.floor(Math.random() * 6) +
-          1 +
-          Math.floor(Math.random() * 6) +
-          1 +
-          Math.floor(Math.random() * 6) +
-          1;
-        setToastMessage(`🌭 十八豆仔開骰！你擲出了 ${dice} 點，老闆請吃一根炭烤飛魚卵香腸！`);
-      }}
-    >
+    <group position={position} rotation={rotation} scale={[0.58, 0.58, 0.58]} onClick={handleDiceClick}>
       <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.35, 0.72, 0.8]} />
         <meshStandardMaterial color="#dc2626" />
@@ -1763,7 +1781,10 @@ function SausageStand({ position, rotation = [0, 0, 0] }) {
       </group>
       {showLabels && (
         <Html position={[0, 2.35, 0]} center distanceFactor={20}>
-          <div className="bg-red-600/95 text-white px-2 py-0.5 rounded-full text-[9px] font-bold shadow border border-red-300 whitespace-nowrap cursor-pointer">
+          <div
+            onClick={handleDiceClick}
+            className="bg-red-600/95 text-white px-2 py-0.5 rounded-full text-[9px] font-bold shadow border border-red-300 whitespace-nowrap cursor-pointer hover:scale-105 transition-transform"
+          >
             🌭 台灣烤香腸攤
           </div>
         </Html>
@@ -1773,18 +1794,16 @@ function SausageStand({ position, rotation = [0, 0, 0] }) {
 }
 
 function IceCreamCart({ position, rotation = [0, 0, 0] }) {
-  const { showLabels, setToastMessage } = useIslandStore();
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
+
+  const handleIceCreamClick = (e) => {
+    e.stopPropagation();
+    setToastMessage('🍦 來一球海鹽檸檬與台灣愛文芒果雙色冰淇淋！');
+  };
 
   return (
-    <group
-      position={position}
-      rotation={rotation}
-      scale={[0.58, 0.58, 0.58]}
-      onClick={(e) => {
-        e.stopPropagation();
-        setToastMessage('🍦 來一球海鹽檸檬與台灣愛文芒果雙色冰淇淋！');
-      }}
-    >
+    <group position={position} rotation={rotation} scale={[0.58, 0.58, 0.58]} onClick={handleIceCreamClick}>
       <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.3, 0.7, 0.78]} />
         <meshStandardMaterial color="#fbcfe8" />
@@ -1825,7 +1844,10 @@ function IceCreamCart({ position, rotation = [0, 0, 0] }) {
       </group>
       {showLabels && (
         <Html position={[0, 2.45, 0]} center distanceFactor={20}>
-          <div className="bg-sky-500/95 text-white px-2 py-0.5 rounded-full text-[9px] font-bold shadow border border-sky-200 whitespace-nowrap cursor-pointer">
+          <div
+            onClick={handleIceCreamClick}
+            className="bg-sky-500/95 text-white px-2 py-0.5 rounded-full text-[9px] font-bold shadow border border-sky-200 whitespace-nowrap cursor-pointer hover:scale-105 transition-transform"
+          >
             🍦 手工冰淇淋車
           </div>
         </Html>
@@ -1837,8 +1859,9 @@ function IceCreamCart({ position, rotation = [0, 0, 0] }) {
 function GiantOrangeMonument({ position = [0, 0.04, 1.4] }) {
   const orangeRef = useRef();
   const ringRef = useRef();
-  const { isPaused, sceneMode, setToastMessage } = useIslandStore();
-  const isNight = sceneMode === 'night';
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const isNight = useIslandStore((s) => s.sceneMode === 'night');
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
 
   useFrame(({ clock }) => {
     if (isPaused) return;
@@ -1908,10 +1931,13 @@ function GiantOrangeMonument({ position = [0, 0.04, 1.4] }) {
 // ==========================================
 // 10. 三座特色附屬六角島（東南臺灣生態島、西南休閒娛樂島、正北電影製片島）
 // ==========================================
-
-// (A) 東南島 [12.5, 0, 7.2]：臺灣本土代表性動物生態島（台灣黑熊、台灣藍鵲、櫻花鉤吻鮭、梅花鹿）
 function TaiwaneseEcologyHexIsland({ center = [12.5, 0, 7.2], safeLampAngles }) {
-  const { isPaused, showLabels, sceneMode, setModalOpen, setToastMessage, triggerCameraFlight } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const sceneMode = useIslandStore((s) => s.sceneMode);
+  const setModalOpen = useIslandStore((s) => s.setModalOpen);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
+  const triggerCameraFlight = useIslandStore((s) => s.triggerCameraFlight);
   const isSnow = sceneMode === 'snow';
   const isNight = sceneMode === 'night';
 
@@ -1970,7 +1996,6 @@ function TaiwaneseEcologyHexIsland({ center = [12.5, 0, 7.2], safeLampAngles }) 
         <meshStandardMaterial color="#e7e5e4" />
       </mesh>
 
-      {/* 原木生態觀測木屋 */}
       <group position={[0.8, 0, -1.1]}>
         <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[1.05, 1.15, 1.1, 8]} />
@@ -1982,7 +2007,6 @@ function TaiwaneseEcologyHexIsland({ center = [12.5, 0, 7.2], safeLampAngles }) 
         </mesh>
       </group>
 
-      {/* 1. 🐟 櫻花鉤吻鮭高山溪流水塘 */}
       <group position={[-1.0, 0.03, 0.8]}>
         <mesh receiveShadow>
           <cylinderGeometry args={[1.35, 1.4, 0.06, 24]} />
@@ -2024,7 +2048,6 @@ function TaiwaneseEcologyHexIsland({ center = [12.5, 0, 7.2], safeLampAngles }) 
         )}
       </group>
 
-      {/* 2. 🐻 臺灣黑熊 */}
       <group ref={bearRef} position={[-1.45, 0, -1.1]} rotation={[0, 0.45, 0]}>
         <mesh position={[0, 0.48, 0]} castShadow receiveShadow>
           <capsuleGeometry args={[0.28, 0.45, 10, 14]} />
@@ -2063,7 +2086,6 @@ function TaiwaneseEcologyHexIsland({ center = [12.5, 0, 7.2], safeLampAngles }) 
         )}
       </group>
 
-      {/* 3. 🦌 臺灣梅花鹿 */}
       <group ref={deerRef} position={[1.45, 0, 1.05]} rotation={[0, -0.6, 0]}>
         <mesh position={[0, 0.46, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
           <capsuleGeometry args={[0.19, 0.45, 8, 12]} />
@@ -2116,7 +2138,6 @@ function TaiwaneseEcologyHexIsland({ center = [12.5, 0, 7.2], safeLampAngles }) 
         )}
       </group>
 
-      {/* 4. 🐦 台灣藍鵲雙鳥盤旋 (開啟 castShadow 投射飛鳥影子) */}
       <group ref={magpieGroupRef} position={[0, 2.6, 0]}>
         {[
           [1.4, 0, 0, 0],
@@ -2171,9 +2192,12 @@ function TaiwaneseEcologyHexIsland({ center = [12.5, 0, 7.2], safeLampAngles }) 
   );
 }
 
-// (B) 西南島 [-12.5, 0, 7.2]：休閒娛樂設施島（動態摩天輪、旋轉木馬、馬戲團嘉年華帳篷、氣球）
 function RecreationHexIsland({ center = [-12.5, 0, 7.2], safeLampAngles }) {
-  const { isPaused, sceneMode, setModalOpen, setToastMessage, triggerCameraFlight } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const sceneMode = useIslandStore((s) => s.sceneMode);
+  const setModalOpen = useIslandStore((s) => s.setModalOpen);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
+  const triggerCameraFlight = useIslandStore((s) => s.triggerCameraFlight);
   const isSnow = sceneMode === 'snow';
   const isNight = sceneMode === 'night';
 
@@ -2221,7 +2245,6 @@ function RecreationHexIsland({ center = [-12.5, 0, 7.2], safeLampAngles }) {
         <meshStandardMaterial color="#e7e5e4" />
       </mesh>
 
-      {/* 1. 🎡 動態彩色摩天輪 */}
       <group position={[-0.75, 0, -0.8]}>
         <mesh position={[0, 1.25, 0.36]} rotation={[0.15, 0, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.07, 0.1, 2.6, 8]} />
@@ -2266,7 +2289,6 @@ function RecreationHexIsland({ center = [-12.5, 0, 7.2], safeLampAngles }) {
         </group>
       </group>
 
-      {/* 2. 🎠 奇幻旋轉木馬 */}
       <group position={[1.35, 0, 0.95]}>
         <mesh position={[0, 0.12, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[1.05, 1.12, 0.24, 20]} />
@@ -2299,7 +2321,6 @@ function RecreationHexIsland({ center = [-12.5, 0, 7.2], safeLampAngles }) {
         </mesh>
       </group>
 
-      {/* 3. 🎪 馬戲團嘉年華帳篷與彩色空飄氣球束 */}
       <group position={[-1.25, 0, 1.35]}>
         <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.85, 0.9, 0.9, 12]} />
@@ -2335,9 +2356,12 @@ function RecreationHexIsland({ center = [-12.5, 0, 7.2], safeLampAngles }) {
   );
 }
 
-// (C) 正北島 [0, 0, -14.0]：電影院與電影製片廠島（主建物四周設有 4 道下窄上寬沖天探照光束）
 function MovieStudioHexIsland({ center = [0, 0, -14.0], safeLampAngles }) {
-  const { isPaused, sceneMode, setModalOpen, setToastMessage, triggerCameraFlight } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const sceneMode = useIslandStore((s) => s.sceneMode);
+  const setModalOpen = useIslandStore((s) => s.setModalOpen);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
+  const triggerCameraFlight = useIslandStore((s) => s.triggerCameraFlight);
   const isSnow = sceneMode === 'snow';
   const isNight = sceneMode === 'night';
   const isLit = sceneMode === 'night' || sceneMode === 'sunset' || sceneMode === 'dawn';
@@ -2399,7 +2423,6 @@ function MovieStudioHexIsland({ center = [0, 0, -14.0], safeLampAngles }) {
         <meshStandardMaterial color="#e7e5e4" />
       </mesh>
 
-      {/* 1. 🍿 復古好萊塢裝飾風大戲院 (Art Deco Cinema) 與星光大道紅毯 */}
       <group position={[-0.85, 0, -0.65]}>
         <mesh position={[0, 0.95, 0]} castShadow receiveShadow>
           <boxGeometry args={[2.3, 1.9, 1.8]} />
@@ -2429,7 +2452,6 @@ function MovieStudioHexIsland({ center = [0, 0, -14.0], safeLampAngles }) {
         </mesh>
       </group>
 
-      {/* 電影島主建物四周的 4 道「下窄上寬」沖天探照光束 */}
       {fourCornerBeams.map((bCfg, idx) => (
         <group key={idx} position={bCfg.pos}>
           <mesh position={[0, 0.12, 0]} castShadow>
@@ -2457,7 +2479,6 @@ function MovieStudioHexIsland({ center = [0, 0, -14.0], safeLampAngles }) {
         </group>
       ))}
 
-      {/* 2. 🎥 電影製片廠攝影棚 (Soundstage Studio) 與戶外片場攝影機 */}
       <group position={[1.45, 0, -0.45]}>
         <mesh position={[0, 0.75, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.65, 1.5, 1.7]} />
@@ -2495,11 +2516,17 @@ function MovieStudioHexIsland({ center = [0, 0, -14.0], safeLampAngles }) {
 }
 
 // ==========================================
-// 11. 主島與全數 6 座周邊六角島總成 (1 Core + 6 Satellites)
+// 11. 主島與全數 6 座周邊六角島總成 (所有 DOM 標籤皆可點擊)
 // ==========================================
 function HexThemeIslands() {
-  const { activeModule, setActiveModule, setModalOpen, triggerCameraFlight, showLabels, isPaused, sceneMode } =
-    useIslandStore();
+  const activeModule = useIslandStore((s) => s.activeModule);
+  const setActiveModule = useIslandStore((s) => s.setActiveModule);
+  const setModalOpen = useIslandStore((s) => s.setModalOpen);
+  const triggerCameraFlight = useIslandStore((s) => s.triggerCameraFlight);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const sceneMode = useIslandStore((s) => s.sceneMode);
+
   const ringRef = useRef();
   const crystalRef = useRef();
   const policyWindmillRef = useRef();
@@ -2525,7 +2552,7 @@ function HexThemeIslands() {
   });
 
   const handleSelectIsland = (key, e) => {
-    e.stopPropagation();
+    if (e && e.stopPropagation) e.stopPropagation();
     const mod = researchModules[key];
     setActiveModule(key);
     setModalOpen(true);
@@ -2641,6 +2668,7 @@ function HexThemeIslands() {
         {showLabels && (
           <Html position={[0, 4.5, -0.8]} center distanceFactor={20}>
             <div
+              onClick={(e) => handleSelectIsland('theory', e)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold shadow-lg border cursor-pointer whitespace-nowrap transition-transform ${
                 activeModule === 'theory'
                   ? 'bg-orange-600 text-white border-orange-300 scale-110'
@@ -2653,7 +2681,7 @@ function HexThemeIslands() {
         )}
       </group>
 
-      {/* 02 東北島：計量語料島 (計量語言學與語料庫 · 語料庫花園) —— 已移除太陽能板 */}
+      {/* 02 東北島：計量語料島 (計量語言學與語料庫 · 語料庫花園) */}
       <group position={[12.5, 0, -7.2]} onClick={(e) => handleSelectIsland('corpus', e)}>
         {isNight && <pointLight position={[0, 4.0, 0]} intensity={1.8} distance={12} color="#38bdf8" />}
         <mesh position={[0, -0.45, 0]} rotation={[0, Math.PI / 6, 0]} receiveShadow castShadow>
@@ -2725,6 +2753,7 @@ function HexThemeIslands() {
         {showLabels && (
           <Html position={[0, 4.1, 0]} center distanceFactor={20}>
             <div
+              onClick={(e) => handleSelectIsland('corpus', e)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold shadow-lg border cursor-pointer whitespace-nowrap transition-transform ${
                 activeModule === 'corpus'
                   ? 'bg-teal-700 text-white border-teal-300 scale-110'
@@ -2822,6 +2851,7 @@ function HexThemeIslands() {
         {showLabels && (
           <Html position={[0, 4.1, 0]} center distanceFactor={20}>
             <div
+              onClick={(e) => handleSelectIsland('policy', e)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold shadow-lg border cursor-pointer whitespace-nowrap transition-transform ${
                 activeModule === 'policy'
                   ? 'bg-blue-600 text-white border-blue-300 scale-110'
@@ -2905,6 +2935,7 @@ function HexThemeIslands() {
         {showLabels && (
           <Html position={[0, 4.2, 0]} center distanceFactor={20}>
             <div
+              onClick={(e) => handleSelectIsland('systems', e)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold shadow-lg border cursor-pointer whitespace-nowrap transition-transform ${
                 activeModule === 'systems'
                   ? 'bg-amber-500 text-white border-amber-300 scale-110'
@@ -2924,16 +2955,15 @@ function HexThemeIslands() {
     </>
   );
 }
-
 // ==========================================
-// 12. 100% 垂直站立且正面朝前之多元人物、拿氣球孩童與萌寵系統 (全數具備真實光追陰影)
+// 12. 100% 垂直站立且正面朝前之多元人物、拿氣球孩童與萌寵系統 (Zustand 細粒度訂閱 + 靠右分道)
 // ==========================================
 function UprightActor({
   curve,
   offset = 0,
   speed = 0.035,
   dir = 1,
-  laneOffset = 0,
+  laneOffset = -0.24,
   actorType = 'walker',
   shirt = '#3b82f6',
   bottom = '#1e293b',
@@ -2952,12 +2982,30 @@ function UprightActor({
   const wheel2Ref = useRef();
   const dogLegRef = useRef();
   const balloonGroupRef = useRef();
-  const { isPaused, showLabels } = useIslandStore();
+
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
 
   const isJogger = actorType === 'jogger';
   const isElder = actorType === 'elder';
   const isBalloonKid = actorType === 'balloon_kid';
   const walkFreq = isJogger ? 11.0 : isBalloonKid ? 9.0 : isElder ? 4.2 : 6.5;
+
+  const leashPoints = useMemo(
+    () => [
+      [0.3, 0.65, 0.1],
+      [0.25, 0.45, 0.95],
+    ],
+    []
+  );
+
+  const balloonStringPoints = useMemo(
+    () => [
+      [0.3, 0.88, 0.15],
+      [0.36, 2.25, 0.12],
+    ],
+    []
+  );
 
   useFrame(({ clock }) => {
     if (isPaused || !groupRef.current) return;
@@ -3098,15 +3146,7 @@ function UprightActor({
           </mesh>
         </group>
 
-        {/* 手中牽繩與隨步伐飄動的彩色氣球束 */}
-        <Line
-          points={[
-            [0.3, 0.88, 0.15],
-            [0.36, 2.25, 0.12],
-          ]}
-          color="#64748b"
-          lineWidth={1.6}
-        />
+        <Line points={balloonStringPoints} color="#64748b" lineWidth={1.6} />
         <group ref={balloonGroupRef} position={[0.36, 2.35, 0.12]}>
           <mesh position={[0, 0.18, 0]} castShadow>
             <sphereGeometry args={[0.28, 14, 14]} />
@@ -3346,14 +3386,7 @@ function UprightActor({
 
       {actorType === 'dog_walker' && (
         <group>
-          <Line
-            points={[
-              [0.3, 0.65, 0.1],
-              [0.25, 0.45, 0.95],
-            ]}
-            color="#78350f"
-            lineWidth={1.8}
-          />
+          <Line points={leashPoints} color="#78350f" lineWidth={1.8} />
           <group position={[0.25, 0, 1.1]} ref={dogLegRef}>
             <mesh position={[0, 0.24, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
               <capsuleGeometry args={[0.13, 0.32, 8, 10]} />
@@ -3416,7 +3449,8 @@ function UprightActor({
 // ==========================================
 function RouteSUPPaddler({ curve, offset = 0, speed = 0.035, boardColor = '#facc15', role = 'SUP 玩家' }) {
   const supRef = useRef();
-  const { isPaused, showLabels } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
 
   useFrame(({ clock }) => {
     if (isPaused || !supRef.current) return;
@@ -3460,7 +3494,9 @@ function RouteSUPPaddler({ curve, offset = 0, speed = 0.035, boardColor = '#facc
 function WaveSurfer({ curve, offset = 0, speed = 0.045, boardColor = '#fb7185', wetsuitColor = '#0284c7', role = '衝浪高手' }) {
   const surferRef = useRef();
   const waveRef = useRef();
-  const { isPaused, showLabels, setToastMessage } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
 
   useFrame(({ clock }) => {
     if (isPaused || !surferRef.current) return;
@@ -3479,15 +3515,13 @@ function WaveSurfer({ curve, offset = 0, speed = 0.045, boardColor = '#fb7185', 
     }
   });
 
+  const handleSurferClick = (e) => {
+    e.stopPropagation();
+    setToastMessage('🏄‍♂️ 衝浪好手正乘著湧浪享受極限海上衝浪！');
+  };
+
   return (
-    <group
-      ref={surferRef}
-      scale={[0.55, 0.55, 0.55]}
-      onClick={(e) => {
-        e.stopPropagation();
-        setToastMessage('🏄‍♂️ 衝浪好手正乘著湧浪享受極限海上衝浪！');
-      }}
-    >
+    <group ref={surferRef} scale={[0.55, 0.55, 0.55]} onClick={handleSurferClick}>
       <group ref={waveRef} position={[0, 0.25, -0.65]}>
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
           <cylinderGeometry args={[0.38, 0.45, 1.8, 12, 1, false, 0, Math.PI]} />
@@ -3516,7 +3550,10 @@ function WaveSurfer({ curve, offset = 0, speed = 0.045, boardColor = '#fb7185', 
       </mesh>
       {showLabels && (
         <Html position={[0, 1.4, 0]} center distanceFactor={24}>
-          <div className="bg-cyan-50/95 text-cyan-900 px-2 py-0.5 rounded-full text-[9px] font-bold border border-cyan-300 whitespace-nowrap pointer-events-none">
+          <div
+            onClick={handleSurferClick}
+            className="bg-cyan-50/95 text-cyan-900 px-2 py-0.5 rounded-full text-[9px] font-bold border border-cyan-300 whitespace-nowrap cursor-pointer"
+          >
             🌊 {role}
           </div>
         </Html>
@@ -3527,7 +3564,9 @@ function WaveSurfer({ curve, offset = 0, speed = 0.045, boardColor = '#fb7185', 
 
 function RacingSailboat({ curve, offset = 0, speed = 0.028, sailColor = '#f97316', hullColor = '#ffffff', role = '競技帆船' }) {
   const boatRef = useRef();
-  const { isPaused, showLabels, setToastMessage } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
 
   useFrame(({ clock }) => {
     if (isPaused || !boatRef.current) return;
@@ -3543,15 +3582,13 @@ function RacingSailboat({ curve, offset = 0, speed = 0.028, sailColor = '#f97316
     boatRef.current.rotation.set(0, Math.atan2(dx, dz), Math.sin(elapsed * 2 + offset) * 0.14);
   });
 
+  const handleSailClick = (e) => {
+    e.stopPropagation();
+    setToastMessage('⛵ 乘風破浪！海上帆船隊正迎著海風進行環島帆船運動！');
+  };
+
   return (
-    <group
-      ref={boatRef}
-      scale={[0.78, 0.78, 0.78]}
-      onClick={(e) => {
-        e.stopPropagation();
-        setToastMessage('⛵ 乘風破浪！海上帆船隊正迎著海風進行環島帆船運動！');
-      }}
-    >
+    <group ref={boatRef} scale={[0.78, 0.78, 0.78]} onClick={handleSailClick}>
       <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.9, 0.32, 2.2]} />
         <meshStandardMaterial color={hullColor} />
@@ -3578,7 +3615,10 @@ function RacingSailboat({ curve, offset = 0, speed = 0.028, sailColor = '#f97316
       </mesh>
       {showLabels && (
         <Html position={[0, 2.35, 0]} center distanceFactor={26}>
-          <div className="bg-orange-50/95 text-orange-900 px-2 py-0.5 rounded-full text-[9px] font-bold border border-orange-300 whitespace-nowrap pointer-events-none">
+          <div
+            onClick={handleSailClick}
+            className="bg-orange-50/95 text-orange-900 px-2 py-0.5 rounded-full text-[9px] font-bold border border-orange-300 whitespace-nowrap cursor-pointer"
+          >
             ⛵ {role}
           </div>
         </Html>
@@ -3590,7 +3630,9 @@ function RacingSailboat({ curve, offset = 0, speed = 0.028, sailColor = '#f97316
 function SeaTurtlePod({ curve, offset = 0, speed = 0.02 }) {
   const podRef = useRef();
   const flipperRefs = useRef([]);
-  const { isPaused, showLabels, setToastMessage } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
 
   const turtles = useMemo(
     () => [
@@ -3620,14 +3662,13 @@ function SeaTurtlePod({ curve, offset = 0, speed = 0.02 }) {
     });
   });
 
+  const handleTurtleClick = (e) => {
+    e.stopPropagation();
+    setToastMessage('🐢 保育類綠蠵龜家族！海龜媽媽正帶著小海龜在清澈海域悠游！');
+  };
+
   return (
-    <group
-      ref={podRef}
-      onClick={(e) => {
-        e.stopPropagation();
-        setToastMessage('🐢 保育類綠蠵龜家族！海龜媽媽正帶著小海龜在清澈海域悠游！');
-      }}
-    >
+    <group ref={podRef} onClick={handleTurtleClick}>
       {turtles.map((tu, idx) => (
         <group key={idx} position={tu.pos} scale={[tu.scale, tu.scale, tu.scale]}>
           <mesh position={[0, 0.08, 0]} scale={[1.0, 0.42, 1.25]} castShadow receiveShadow>
@@ -3652,7 +3693,10 @@ function SeaTurtlePod({ curve, offset = 0, speed = 0.02 }) {
       ))}
       {showLabels && (
         <Html position={[0, 0.95, 0]} center distanceFactor={26}>
-          <div className="bg-lime-900/90 text-lime-100 px-2.5 py-0.5 rounded-full text-[9px] font-bold border border-lime-400 shadow whitespace-nowrap cursor-pointer">
+          <div
+            onClick={handleTurtleClick}
+            className="bg-lime-900/90 text-lime-100 px-2.5 py-0.5 rounded-full text-[9px] font-bold border border-lime-400 shadow whitespace-nowrap cursor-pointer"
+          >
             🐢 綠蠵龜家族
           </div>
         </Html>
@@ -3665,8 +3709,12 @@ function GuishanIsland({ position = [32.5, -0.3, 0.0] }) {
   const smoke1Ref = useRef();
   const smoke2Ref = useRef();
   const tailRef = useRef();
-  const { isPaused, showLabels, sceneMode, setModalOpen, setToastMessage, triggerCameraFlight } = useIslandStore();
-  const isSnow = sceneMode === 'snow';
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const isSnow = useIslandStore((s) => s.sceneMode === 'snow');
+  const setModalOpen = useIslandStore((s) => s.setModalOpen);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
+  const triggerCameraFlight = useIslandStore((s) => s.triggerCameraFlight);
 
   useFrame(({ clock }) => {
     if (isPaused) return;
@@ -3686,16 +3734,15 @@ function GuishanIsland({ position = [32.5, -0.3, 0.0] }) {
     }
   });
 
+  const handleGuishanClick = (e) => {
+    e.stopPropagation();
+    setModalOpen(false);
+    triggerCameraFlight([32.5, 7.8, 13.5], [32.5, 1.0, 0.0]);
+    setToastMessage('🐢 已將宜蘭精神地標「龜山島」置於畫面正中央！欣賞昂首龜頭、401高地龜甲與牛奶海溫泉！');
+  };
+
   return (
-    <group
-      position={position}
-      onClick={(e) => {
-        e.stopPropagation();
-        setModalOpen(false);
-        triggerCameraFlight([32.5, 7.8, 13.5], [32.5, 1.0, 0.0]);
-        setToastMessage('🐢 已將宜蘭精神地標「龜山島」置於畫面正中央！欣賞昂首龜頭、401高地龜甲與牛奶海溫泉！');
-      }}
-    >
+    <group position={position} onClick={handleGuishanClick}>
       <group rotation={[0, Math.PI * 1.15, 0]} scale={[-1, 1, 1]}>
         <mesh position={[0, -0.52, 4.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <circleGeometry args={[3.6, 32]} />
@@ -3752,7 +3799,10 @@ function GuishanIsland({ position = [32.5, -0.3, 0.0] }) {
 
       {showLabels && (
         <Html position={[0, 4.2, 0]} center distanceFactor={30}>
-          <div className="bg-emerald-900/95 text-emerald-100 px-3 py-1 rounded-full text-[11px] font-black shadow-xl border border-emerald-400 whitespace-nowrap cursor-pointer">
+          <div
+            onClick={handleGuishanClick}
+            className="bg-emerald-900/95 text-emerald-100 px-3 py-1 rounded-full text-[11px] font-black shadow-xl border border-emerald-400 whitespace-nowrap cursor-pointer hover:scale-105 transition-transform"
+          >
             🐢 龜山島 · 牛奶海溫泉
           </div>
         </Html>
@@ -3764,7 +3814,9 @@ function GuishanIsland({ position = [32.5, -0.3, 0.0] }) {
 function TaiwaneseWhiteDolphinPod({ curve, speed = 0.032 }) {
   const podRef = useRef();
   const dolphinRefs = useRef([]);
-  const { isPaused, showLabels, setToastMessage } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
 
   const podMembers = useMemo(
     () => [
@@ -3798,14 +3850,13 @@ function TaiwaneseWhiteDolphinPod({ curve, speed = 0.032 }) {
     });
   });
 
+  const handleDolphinClick = (e) => {
+    e.stopPropagation();
+    setToastMessage('🐬 台灣白海豚（媽祖魚）群正沿著保育航道結伴跳躍！');
+  };
+
   return (
-    <group
-      ref={podRef}
-      onClick={(e) => {
-        e.stopPropagation();
-        setToastMessage('🐬 台灣白海豚（媽祖魚）群正沿著保育航道結伴跳躍！');
-      }}
-    >
+    <group ref={podRef} onClick={handleDolphinClick}>
       {podMembers.map((m, i) => (
         <group
           key={i}
@@ -3829,7 +3880,10 @@ function TaiwaneseWhiteDolphinPod({ curve, speed = 0.032 }) {
       ))}
       {showLabels && (
         <Html position={[0, 1.6, 0]} center distanceFactor={26}>
-          <div className="bg-pink-100/95 text-pink-900 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold border border-pink-300 shadow whitespace-nowrap cursor-pointer">
+          <div
+            onClick={handleDolphinClick}
+            className="bg-pink-100/95 text-pink-900 px-2.5 py-0.5 rounded-full text-[9px] font-extrabold border border-pink-300 shadow whitespace-nowrap cursor-pointer"
+          >
             🐬 台灣白海豚群
           </div>
         </Html>
@@ -3840,7 +3894,9 @@ function TaiwaneseWhiteDolphinPod({ curve, speed = 0.032 }) {
 
 function WhaleFamilyPod({ curve, speed = 0.022 }) {
   const familyRef = useRef();
-  const { isPaused, showLabels, setToastMessage } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
 
   const familyMembers = useMemo(
     () => [
@@ -3867,14 +3923,13 @@ function WhaleFamilyPod({ curve, speed = 0.022 }) {
     familyRef.current.rotation.set(0, Math.atan2(dx, dz), 0);
   });
 
+  const handleFamilyClick = (e) => {
+    e.stopPropagation();
+    setToastMessage('🐋 鯨魚家族：鯨魚爸爸與媽媽正帶著 3 隻小鯨魚沿外海專屬航道溫暖巡游！');
+  };
+
   return (
-    <group
-      ref={familyRef}
-      onClick={(e) => {
-        e.stopPropagation();
-        setToastMessage('🐋 鯨魚家族：鯨魚爸爸與媽媽正帶著 3 隻小鯨魚沿外海專屬航道溫暖巡游！');
-      }}
-    >
+    <group ref={familyRef} onClick={handleFamilyClick}>
       {familyMembers.map((w, idx) => (
         <group key={idx} position={w.pos} scale={[w.scale, w.scale, w.scale]}>
           <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
@@ -3889,7 +3944,10 @@ function WhaleFamilyPod({ curve, speed = 0.022 }) {
       ))}
       {showLabels && (
         <Html position={[0, 1.6, -0.8]} center distanceFactor={28}>
-          <div className="bg-blue-900/90 text-white px-2.5 py-0.5 rounded-full text-[9px] font-bold shadow border border-blue-400 whitespace-nowrap cursor-pointer">
+          <div
+            onClick={handleFamilyClick}
+            className="bg-blue-900/90 text-white px-2.5 py-0.5 rounded-full text-[9px] font-bold shadow border border-blue-400 whitespace-nowrap cursor-pointer"
+          >
             🐋 鯨魚爸媽與 3 隻小鯨魚
           </div>
         </Html>
@@ -3898,11 +3956,13 @@ function WhaleFamilyPod({ curve, speed = 0.022 }) {
   );
 }
 
-// ★ 已修正：鯨魚噴水由窄而寬（靠近鯨魚背部噴氣孔窄 0.04，往空中噴發展開至寬 0.46） ★
+// ★ 鯨魚由窄而寬噴水（靠近鯨魚背部噴氣孔窄 0.04，往空中噴發展開至寬 0.46） ★
 function SoloHumpbackWhale({ curve, speed = 0.025 }) {
   const whaleRef = useRef();
   const spoutRef = useRef();
-  const { isPaused, showLabels, setToastMessage } = useIslandStore();
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
 
   useFrame(({ clock }) => {
     if (isPaused || !whaleRef.current) return;
@@ -3923,15 +3983,13 @@ function SoloHumpbackWhale({ curve, speed = 0.025 }) {
     }
   });
 
+  const handleWhaleClick = (e) => {
+    e.stopPropagation();
+    setToastMessage('🐳 大翅鯨座頭鯨噴出壯觀水柱！牠正沿著專屬水道巡游！');
+  };
+
   return (
-    <group
-      ref={whaleRef}
-      scale={[1.22, 1.22, 1.22]}
-      onClick={(e) => {
-        e.stopPropagation();
-        setToastMessage('🐳 大翅鯨座頭鯨噴出壯觀水柱！牠正沿著專屬水道巡游！');
-      }}
-    >
+    <group ref={whaleRef} scale={[1.22, 1.22, 1.22]} onClick={handleWhaleClick}>
       <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
         <capsuleGeometry args={[0.62, 1.9, 14, 18]} />
         <meshStandardMaterial color="#1e293b" roughness={0.35} />
@@ -3949,7 +4007,6 @@ function SoloHumpbackWhale({ curve, speed = 0.025 }) {
         <meshStandardMaterial color="#0f172a" />
       </mesh>
 
-      {/* ★ 由窄而寬的噴水柱：底部(緊貼鯨魚背部噴氣孔)半徑 0.04，頂部(往空中展開)半徑 0.46 ★ */}
       <group ref={spoutRef} position={[0, 0.55, 0.55]}>
         <mesh position={[0, 0.68, 0]}>
           <cylinderGeometry args={[0.46, 0.04, 1.36, 16]} />
@@ -3961,7 +4018,6 @@ function SoloHumpbackWhale({ curve, speed = 0.025 }) {
             opacity={0.86}
           />
         </mesh>
-        {/* 頂端寬闊處散開的白色水花霧冠 */}
         <mesh position={[0, 1.38, 0]} scale={[1.35, 0.55, 1.35]}>
           <sphereGeometry args={[0.36, 12, 12]} />
           <meshStandardMaterial color="#ffffff" emissive="#e0f2fe" emissiveIntensity={0.4} transparent opacity={0.85} />
@@ -3970,7 +4026,10 @@ function SoloHumpbackWhale({ curve, speed = 0.025 }) {
 
       {showLabels && (
         <Html position={[0, 2.55, 0]} center distanceFactor={28}>
-          <div className="bg-slate-900/90 text-sky-200 px-2.5 py-0.5 rounded-full text-[9px] font-bold shadow border border-sky-400 whitespace-nowrap cursor-pointer">
+          <div
+            onClick={handleWhaleClick}
+            className="bg-slate-900/90 text-sky-200 px-2.5 py-0.5 rounded-full text-[9px] font-bold shadow border border-sky-400 whitespace-nowrap cursor-pointer"
+          >
             🐳 大翅鯨噴水
           </div>
         </Html>
@@ -4018,12 +4077,19 @@ function SunbatherWithSunglasses({ position, rotation = [0, 0, 0], umbrellaColor
   );
 }
 
-// ★ 已修正：燈塔島改為「單一束、非對稱、由窄而寬（燈塔處 0.05 ➔ 遠方 2.25）」360度環繞光束 ★
+// ★ 燈塔島：單一束、非對稱、由窄而寬（燈塔處 0.05 ➔ 遠方 2.25）360度環繞光束 ★
 function OuterSatelliteIslands() {
   const windmillRef = useRef();
   const boatRef = useRef();
   const lighthouseBeamRef = useRef();
-  const { showLabels, isPaused, sceneMode, setModalOpen, setToastMessage, triggerCameraFlight } = useIslandStore();
+
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const sceneMode = useIslandStore((s) => s.sceneMode);
+  const setModalOpen = useIslandStore((s) => s.setModalOpen);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
+  const triggerCameraFlight = useIslandStore((s) => s.triggerCameraFlight);
+
   const isNight = sceneMode === 'night';
   const isLit = sceneMode === 'night' || sceneMode === 'sunset' || sceneMode === 'dawn';
 
@@ -4032,7 +4098,6 @@ function OuterSatelliteIslands() {
     const t = clock.getElapsedTime();
     if (windmillRef.current) windmillRef.current.rotation.z = t * 1.3;
     if (lighthouseBeamRef.current) {
-      // 單束探照光 360 度環繞掃射
       lighthouseBeamRef.current.rotation.y = t * 1.15;
     }
     if (boatRef.current) {
@@ -4041,18 +4106,17 @@ function OuterSatelliteIslands() {
     }
   });
 
+  const handleLighthouseClick = (e) => {
+    e.stopPropagation();
+    setModalOpen(false);
+    triggerCameraFlight([-25.5, 7.2, -6.5], [-25.5, 1.2, -18.5]);
+    setToastMessage('🚨 已將「燈塔觀測站島」置於畫面正中央！單束由窄而寬的 360 度環繞光束正守護海域！');
+  };
+
   return (
     <group>
-      {/* 1. 🚨 燈塔觀測站島 (單一束由窄到寬 360度環繞光束，晚間特別醒目) */}
-      <group
-        position={[-25.5, -0.3, -18.5]}
-        onClick={(e) => {
-          e.stopPropagation();
-          setModalOpen(false);
-          triggerCameraFlight([-25.5, 7.2, -6.5], [-25.5, 1.2, -18.5]);
-          setToastMessage('🚨 已將「燈塔觀測站島」置於畫面正中央！單束由窄而寬的 360 度環繞光束正守護海域！');
-        }}
-      >
+      {/* 1. 🚨 燈塔觀測站島 */}
+      <group position={[-25.5, -0.3, -18.5]} onClick={handleLighthouseClick}>
         {isNight && <pointLight position={[0, 3.2, 0]} intensity={3.8} distance={26} color="#fde047" />}
         <mesh position={[0, -0.3, 0]} rotation={[0, Math.PI / 6, 0]} receiveShadow castShadow>
           <cylinderGeometry args={[3.8, 4.4, 1.2, 6]} />
@@ -4070,7 +4134,6 @@ function OuterSatelliteIslands() {
           <cylinderGeometry args={[0.56, 0.66, 0.85, 16]} />
           <meshStandardMaterial color="#e05a47" />
         </mesh>
-        {/* 燈塔頂部發光燈室 */}
         <mesh position={[0, 2.75, 0]}>
           <cylinderGeometry args={[0.44, 0.44, 0.42, 16]} />
           <meshStandardMaterial
@@ -4080,7 +4143,7 @@ function OuterSatelliteIslands() {
           />
         </mesh>
 
-        {/* ★ 單一束、非對稱、由窄(緊貼燈塔半徑 0.05)而寬(射向遠方半徑 2.25)的 360 度旋轉光束 ★ */}
+        {/* 單一束、非對稱、由窄(0.05)而寬(2.25)的 360 度旋轉光束 */}
         <group position={[0, 2.75, 0]} ref={lighthouseBeamRef}>
           <mesh position={[0, -0.12, 6.6]} rotation={[Math.PI / 2 + 0.02, 0, 0]}>
             <cylinderGeometry args={[2.25, 0.05, 13.0, 24, 1, true]} />
@@ -4103,7 +4166,10 @@ function OuterSatelliteIslands() {
         <CuteTree position={[-1.7, 0.2, 1.1]} scale={0.9} />
         {showLabels && (
           <Html position={[0, 4.1, 0]} center distanceFactor={28}>
-            <div className="bg-white/95 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-slate-800 shadow border border-amber-300 whitespace-nowrap cursor-pointer">
+            <div
+              onClick={handleLighthouseClick}
+              className="bg-white/95 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-slate-800 shadow border border-amber-300 whitespace-nowrap cursor-pointer hover:scale-105 transition-transform"
+            >
               🚨 燈塔觀測站島
             </div>
           </Html>
@@ -4138,7 +4204,7 @@ function OuterSatelliteIslands() {
         <CuteTree position={[-1.8, 0.2, 0.6]} scale={1.05} color="#40916c" />
         {showLabels && (
           <Html position={[0, 4.4, 0]} center distanceFactor={28}>
-            <div className="bg-white/90 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-slate-700 shadow whitespace-nowrap">
+            <div className="bg-white/90 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-slate-700 shadow whitespace-nowrap pointer-events-none">
               🏝️ 綠能風車島
             </div>
           </Html>
@@ -4171,7 +4237,7 @@ function OuterSatelliteIslands() {
         <SunbatherWithSunglasses position={[1.1, 0.25, 1.4]} rotation={[0, -0.25, 0]} umbrellaColor="#38bdf8" />
         {showLabels && (
           <Html position={[0, 3.4, 0]} center distanceFactor={28}>
-            <div className="bg-pink-50/95 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-pink-900 border border-pink-200 shadow whitespace-nowrap">
+            <div className="bg-pink-50/95 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-pink-900 border border-pink-200 shadow whitespace-nowrap pointer-events-none">
               🌸 櫻花沙龍島
             </div>
           </Html>
@@ -4195,7 +4261,7 @@ function OuterSatelliteIslands() {
         <CuteTree position={[-1.4, 0.2, 1.0]} scale={0.95} color="#52b788" />
         {showLabels && (
           <Html position={[0, 3.1, 0]} center distanceFactor={28}>
-            <div className="bg-white/90 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-slate-700 shadow whitespace-nowrap">
+            <div className="bg-white/90 px-2.5 py-0.5 rounded-full text-[10px] font-bold text-slate-700 shadow whitespace-nowrap pointer-events-none">
               ⛵ 遠洋港灣島
             </div>
           </Html>
@@ -4221,7 +4287,7 @@ function OuterSatelliteIslands() {
 }
 
 // ==========================================
-// 14. 外圍六座跨海橋樑路徑與 3D 群島總場景 (4K 光追陰影 + 100% 畫面正中央對焦)
+// 14. 3D 群島總場景與智慧相機控制器 (含靠右分道、手機陰影優化與無碰撞海龜/渡輪航道)
 // ==========================================
 function createOuterRingGrandPath() {
   const pts = [
@@ -4258,17 +4324,18 @@ function createOuterRingGrandPath() {
 }
 
 function IslandScene({ controlsRef, cruiseShipRef }) {
-  const { viewport } = useThree();
-  const {
-    showSynergyLines,
-    sceneMode,
-    autoRotate,
-    cameraFlight,
-    clearCameraFlight,
-    isFollowingCruise,
-    cruiseFollowStartTime,
-  } = useIslandStore();
+  const { viewport, size } = useThree();
+  const showSynergyLines = useIslandStore((s) => s.showSynergyLines);
+  const sceneMode = useIslandStore((s) => s.sceneMode);
+  const autoRotate = useIslandStore((s) => s.autoRotate);
+  const cameraFlight = useIslandStore((s) => s.cameraFlight);
+  const clearCameraFlight = useIslandStore((s) => s.clearCameraFlight);
+  const isFollowingCruise = useIslandStore((s) => s.isFollowingCruise);
+  const cruiseFollowStartTime = useIslandStore((s) => s.cruiseFollowStartTime);
+
   const env = SCENE_CONFIGS[sceneMode] || SCENE_CONFIGS.day;
+  const isMobile = size.width < 768;
+  const shadowMapRes = isMobile ? 2048 : 4096;
 
   const prevShipWorldPos = useRef(new THREE.Vector3());
   const hasPrevShipPos = useRef(false);
@@ -4290,7 +4357,7 @@ function IslandScene({ controlsRef, cruiseShipRef }) {
   const auxGrandBridgePath = useMemo(() => createAuxiliaryIslandsGrandPath(), []);
   const outerRingGrandPath = useMemo(() => createOuterRingGrandPath(), []);
 
-  // ★ 5 倍移動人潮與動物生成器（已加入 balloon_kid 拿氣球孩童，並只顯示純角色名稱） ★
+  // ★ 已修正雙向車道邏輯：相對於各自的前進方向統一靠右行駛（不再依 dir 變號抵銷） ★
   const crowdActors = useMemo(() => {
     const shirts = ['#e05a47', '#0d9488', '#2563eb', '#f59e0b', '#ec4899', '#8b5cf6', '#10b981', '#0284c7', '#f97316', '#6366f1'];
     const bottoms = ['#1e293b', '#334155', '#1e3a8a', '#064e3b', '#4c1d95', '#78350f', '#0f172a'];
@@ -4342,7 +4409,8 @@ function IslandScene({ controlsRef, cruiseShipRef }) {
         const idx = rIdx * 30 + i;
         const aType = actorTypes[idx % actorTypes.length];
         const dir = i % 2 === 0 ? 1 : -1;
-        const laneOffset = dir === 1 ? -0.22 - (i % 2) * 0.06 : 0.22 + (i % 2) * 0.06;
+        // 相對於各自前進方向法線一律靠右 (-0.22 ~ -0.28)，雙向車道完美分流不互撞
+        const laneOffset = -0.22 - (i % 2) * 0.06;
         const speedMult =
           aType === 'bike' || aType === 'scooter'
             ? 1.45
@@ -4389,7 +4457,8 @@ function IslandScene({ controlsRef, cruiseShipRef }) {
   const supBayCurve = useMemo(() => createOvalSeaRoute(11.5, 17.5, 2.2, 1.5, -0.82), []);
   const surferCurve = useMemo(() => createOvalSeaRoute(-11.5, 17.5, 2.6, 1.6, -0.82), []);
   const sailboatCurve = useMemo(() => createOvalSeaRoute(0.0, 21.2, 5.2, 1.8, -0.82), []);
-  const seaTurtleCurve = useMemo(() => createOvalSeaRoute(21.5, 4.5, 2.4, 2.2, -0.86), []);
+  // 海龜航道微調至 [20.5, 1.2]，完全與外海渡輪航道錯開
+  const seaTurtleCurve = useMemo(() => createOvalSeaRoute(20.5, 1.2, 2.0, 1.8, -0.86), []);
   const whiteDolphinCurve = useMemo(() => createOvalSeaRoute(-21.5, 0.0, 2.2, 3.2, -0.88), []);
   const humpbackCurve = useMemo(() => createOvalSeaRoute(-11.5, -17.5, 2.8, 1.6, -0.88), []);
   const whaleFamilyCurve = useMemo(() => createOvalSeaRoute(11.5, -17.5, 2.8, 1.6, -0.88), []);
@@ -4400,7 +4469,6 @@ function IslandScene({ controlsRef, cruiseShipRef }) {
     const controls = controlsRef.current;
     if (!controls) return;
 
-    // 模式 A：跟隨國際郵輪，確保郵輪始終位於畫面正中央
     if (isFollowingCruise && cruiseShipRef.current) {
       const shipWorldPos = new THREE.Vector3();
       cruiseShipRef.current.getWorldPosition(shipWorldPos);
@@ -4429,7 +4497,6 @@ function IslandScene({ controlsRef, cruiseShipRef }) {
       hasPrevShipPos.current = false;
     }
 
-    // ★ 模式 B：點擊任何島嶼或場館按鈕，自動換算 responsiveScale 世界座標，100% 精準對焦於畫面正中央 ★
     if (cameraFlight) {
       const worldTarget = new THREE.Vector3(
         cameraFlight.target.x * responsiveScale,
@@ -4463,13 +4530,12 @@ function IslandScene({ controlsRef, cruiseShipRef }) {
       <ambientLight intensity={env.ambientIntensity} color={env.ambientColor} />
       <hemisphereLight skyColor={env.bg} groundColor={env.ocean} intensity={0.6} />
 
-      {/* ★ 全域 4K 柔和光追陰影平行光：投影範圍擴大至 ±55，完整涵蓋所有島嶼、橋樑、龜山島與海上船隻 ★ */}
       <directionalLight
         position={env.dirPos}
         intensity={env.dirIntensity}
         color={env.dirColor}
         castShadow
-        shadow-mapSize={[4096, 4096]}
+        shadow-mapSize={[shadowMapRes, shadowMapRes]}
         shadow-camera-near={1}
         shadow-camera-far={135}
         shadow-camera-left={-55}
@@ -4483,7 +4549,6 @@ function IslandScene({ controlsRef, cruiseShipRef }) {
       <SnowParticles active={env.isSnow} />
 
       <group scale={[responsiveScale, responsiveScale, responsiveScale]} position={[0, -0.5, 0]}>
-        {/* 海洋表面開啟 receiveShadow 接收船影、橋影、鯨豚影與雲影 */}
         <mesh position={[0, -1.25, 0]} receiveShadow>
           <cylinderGeometry args={[102, 102, 0.8, 64]} />
           <meshStandardMaterial color={env.ocean} roughness={0.22} />
@@ -4520,17 +4585,14 @@ function IslandScene({ controlsRef, cruiseShipRef }) {
 
         <HexThemeIslands />
 
-        {/* 內圈 3 座特色主橋 */}
         <ArchBridge start={[4.45, 0, -2.57]} end={[8.65, 0, -4.98]} />
         <CableStayedBridge start={[-4.45, 0, -2.57]} end={[-8.65, 0, -4.98]} />
         <WoodenBridge start={[0, 0, 5.12]} end={[0, 0, 9.55]} />
 
-        {/* 內圈 3 座普通石板平橋 */}
         <SimpleFlatBridge start={[4.45, 0, 2.57]} end={[8.65, 0, 4.98]} />
         <SimpleFlatBridge start={[-4.45, 0, 2.57]} end={[-8.65, 0, 4.98]} />
         <SimpleFlatBridge start={[0, 0, -5.12]} end={[0, 0, -9.55]} />
 
-        {/* 外圍 6 座跨海普通石板平橋 */}
         <SimpleFlatBridge start={[3.85, 0, -11.9]} end={[8.65, 0, -9.3]} />
         <SimpleFlatBridge start={[12.5, 0, -2.75]} end={[12.5, 0, 2.75]} />
         <SimpleFlatBridge start={[8.65, 0, 9.3]} end={[3.85, 0, 11.9]} />
@@ -4567,7 +4629,6 @@ function IslandScene({ controlsRef, cruiseShipRef }) {
           </group>
         )}
 
-        {/* 渲染 168 位移動人潮、拿氣球孩童與萌寵 */}
         {crowdActors.map((actor) => (
           <UprightActor key={actor.key} {...actor} />
         ))}
@@ -4592,7 +4653,7 @@ function IslandScene({ controlsRef, cruiseShipRef }) {
 }
 
 // ==========================================
-// 15. 頂層全螢幕懸浮 UI 主元件 (書籤名稱固定為：EUREKA！橙果島)
+// 15. 頂層全螢幕懸浮 UI 主元件 (支援 100dvh 行動瀏覽器視窗適配)
 // ==========================================
 export default function App() {
   const controlsRef = useRef();
@@ -4603,29 +4664,27 @@ export default function App() {
     document.title = 'EUREKA！橙果島';
   }, []);
 
-  const {
-    activeModule,
-    visitedModules,
-    setActiveModule,
-    sceneMode,
-    setSceneMode,
-    autoRotate,
-    toggleAutoRotate,
-    isModalOpen,
-    setModalOpen,
-    isMobileMenuOpen,
-    setMobileMenuOpen,
-    showLabels,
-    toggleLabels,
-    isPaused,
-    togglePause,
-    toastMessage,
-    setToastMessage,
-    isFollowingCruise,
-    startFollowingCruise,
-    triggerCameraFlight,
-    clearCameraFlight,
-  } = useIslandStore();
+  const activeModule = useIslandStore((s) => s.activeModule);
+  const visitedModules = useIslandStore((s) => s.visitedModules);
+  const setActiveModule = useIslandStore((s) => s.setActiveModule);
+  const sceneMode = useIslandStore((s) => s.sceneMode);
+  const setSceneMode = useIslandStore((s) => s.setSceneMode);
+  const autoRotate = useIslandStore((s) => s.autoRotate);
+  const toggleAutoRotate = useIslandStore((s) => s.toggleAutoRotate);
+  const isModalOpen = useIslandStore((s) => s.isModalOpen);
+  const setModalOpen = useIslandStore((s) => s.setModalOpen);
+  const isMobileMenuOpen = useIslandStore((s) => s.isMobileMenuOpen);
+  const setMobileMenuOpen = useIslandStore((s) => s.setMobileMenuOpen);
+  const showLabels = useIslandStore((s) => s.showLabels);
+  const toggleLabels = useIslandStore((s) => s.toggleLabels);
+  const isPaused = useIslandStore((s) => s.isPaused);
+  const togglePause = useIslandStore((s) => s.togglePause);
+  const toastMessage = useIslandStore((s) => s.toastMessage);
+  const setToastMessage = useIslandStore((s) => s.setToastMessage);
+  const isFollowingCruise = useIslandStore((s) => s.isFollowingCruise);
+  const startFollowingCruise = useIslandStore((s) => s.startFollowingCruise);
+  const triggerCameraFlight = useIslandStore((s) => s.triggerCameraFlight);
+  const clearCameraFlight = useIslandStore((s) => s.clearCameraFlight);
 
   const mod =
     activeModule === 'cruise'
@@ -4720,13 +4779,13 @@ export default function App() {
 
   return (
     <div
-      className="fixed inset-0 w-screen h-screen overflow-hidden select-none"
-      style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh' }}
+      className="fixed inset-0 w-screen h-[100dvh] overflow-hidden select-none"
+      style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100dvh' }}
     >
       {/* 1. 底層：100% 滿版 3D 互動群島畫布 (啟用 shadows="soft" 柔和光追陰影) */}
       <div
         className="absolute inset-0 w-full h-full z-0"
-        style={{ position: 'absolute', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 0 }}
+        style={{ position: 'absolute', top: 0, left: 0, width: '100vw', height: '100dvh', zIndex: 0 }}
       >
         <Canvas shadows="soft" camera={{ position: [0, 18.0, 28.0], fov: 42 }}>
           <IslandScene controlsRef={controlsRef} cruiseShipRef={cruiseShipRef} />
