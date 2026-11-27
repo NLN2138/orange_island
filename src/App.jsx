@@ -347,7 +347,7 @@ const researchModules = {
           },
           {
             type: 'conf',
-            text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析',
+            text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析（Strategic Questioning and Evaluative Rhetoric: A Corpus-Assisted Pragmatic Analysis of Interrogatives in Taiwan Local Councils）（已接受）',
           },
           {
             type: 'conf',
@@ -360,7 +360,7 @@ const researchModules = {
         list: [
           {
             type: 'journal',
-            badge: 'TSSCI第二級',
+            badge: 'TSSCI第二級 · 已接受',
             text: '臺灣高中公民與社會教科書學術詞彙之比較研究',
           },
           {
@@ -455,7 +455,7 @@ const researchModules = {
         ],
       },
       {
-        name: '二、自動語音轉寫與政治言談語料分析',
+        name: '二、自動語音轉寫、語音查詢與語料分析',
         list: [
           {
             type: 'conf',
@@ -464,6 +464,10 @@ const researchModules = {
           {
             type: 'conf',
             text: '臺灣地方議會政治言談中的國族指涉詞：詞頻分布、共變模式與主體定位分析',
+          },
+          {
+            type: 'conf',
+            text: '初探華語學習型辭典之語音查詢導引設計：多模態介面、容錯檢索與微文案引導',
           },
         ],
       },
@@ -519,14 +523,18 @@ const CRUISE_INTERNATIONAL_MODULE = {
   shortTitle: '海外國際會議發表',
   summary: '巡航世界 接軌國際。',
   quote: '「從臺灣南島語、華語音變到地方議會言談，將本土實證研究推向世界學術舞台。」',
-  stats: { itemsCount: '10 篇海外發表', synergyCount: '3 大國際區域' },
+  stats: { itemsCount: '11 篇海外發表', synergyCount: '3 大國際區域' },
   categories: [
     {
-      name: '一、歐洲與北美（西班牙、捷克、美國、加拿大）國際會議發表',
+      name: '一、歐洲與北美（芬蘭、西班牙、捷克、美國、加拿大）國際會議發表',
       list: [
         {
           type: 'conf',
           text: '以言建國：臺灣地方議會辯論之語料庫輔助批評論述分析（Nationhood by words: A corpus-assisted critical discourse analysis of Taiwan’s local council debates）',
+        },
+        {
+          type: 'conf',
+          text: '臺灣地方議會政治言談中的問句句式與評價性修辭分析（Strategic Questioning and Evaluative Rhetoric: A Corpus-Assisted Pragmatic Analysis of Interrogatives in Taiwan Local Councils）（已接受）',
         },
         {
           type: 'conf',
@@ -2207,7 +2215,7 @@ function RecreationHexIsland({ center = [-12.5, 0, 7.2], safeLampAngles }) {
         <meshStandardMaterial color="#e7e5e4" />
       </mesh>
 
-      {/* 1. 🎡 動態彩色摩天輪 (全組件開啟 castShadow) */}
+      {/* 1. 🎡 動態彩色摩天輪 */}
       <group position={[-0.75, 0, -0.8]}>
         <mesh position={[0, 1.25, 0.36]} rotation={[0.15, 0, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.07, 0.1, 2.6, 8]} />
@@ -2285,7 +2293,7 @@ function RecreationHexIsland({ center = [-12.5, 0, 7.2], safeLampAngles }) {
         </mesh>
       </group>
 
-      {/* 3. 🎪 馬戲團嘉年華帳篷与彩色空飄氣球束 */}
+      {/* 3. 🎪 馬戲團嘉年華帳篷與彩色空飄氣球束 */}
       <group position={[-1.25, 0, 1.35]}>
         <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.85, 0.9, 0.9, 12]} />
@@ -2321,8 +2329,7 @@ function RecreationHexIsland({ center = [-12.5, 0, 7.2], safeLampAngles }) {
   );
 }
 
-// (C) 正北島 [0, 0, -14.0]：電影院與電影製片廠島
-// ★ 升級：主建物四周設有 4 道「下窄上寬」沖天探照光束 ★
+// (C) 正北島 [0, 0, -14.0]：電影院與電影製片廠島（主建物四周設有 4 道下窄上寬沖天探照光束）
 function MovieStudioHexIsland({ center = [0, 0, -14.0], safeLampAngles }) {
   const { isPaused, sceneMode, setModalOpen, setToastMessage, triggerCameraFlight } = useIslandStore();
   const isSnow = sceneMode === 'snow';
@@ -2332,13 +2339,12 @@ function MovieStudioHexIsland({ center = [0, 0, -14.0], safeLampAngles }) {
   const reelRef = useRef();
   const beamRefs = useRef([]);
 
-  // 電影島主建物 ([-0.85, 0, -0.65]) 四周的四個角落座標與擺動相位
   const fourCornerBeams = useMemo(
     () => [
-      { pos: [-2.15, 0.05, 0.45], phase: 0.0, tiltZ: 0.18, tiltX: 0.12 },  // 左前角
-      { pos: [0.45, 0.05, 0.45], phase: 1.5, tiltZ: -0.18, tiltX: 0.12 },  // 右前角
-      { pos: [-2.15, 0.05, -1.75], phase: 3.1, tiltZ: 0.18, tiltX: -0.12 }, // 左後角
-      { pos: [0.45, 0.05, -1.75], phase: 4.6, tiltZ: -0.18, tiltX: -0.12 }, // 右後角
+      { pos: [-2.15, 0.05, 0.45], phase: 0.0, tiltZ: 0.18, tiltX: 0.12 },
+      { pos: [0.45, 0.05, 0.45], phase: 1.5, tiltZ: -0.18, tiltX: 0.12 },
+      { pos: [-2.15, 0.05, -1.75], phase: 3.1, tiltZ: 0.18, tiltX: -0.12 },
+      { pos: [0.45, 0.05, -1.75], phase: 4.6, tiltZ: -0.18, tiltX: -0.12 },
     ],
     []
   );
@@ -2417,10 +2423,9 @@ function MovieStudioHexIsland({ center = [0, 0, -14.0], safeLampAngles }) {
         </mesh>
       </group>
 
-      {/* ★ 電影島主建物四周的 4 道「下窄上寬」沖天探照光束 ★ */}
+      {/* 電影島主建物四周的 4 道「下窄上寬」沖天探照光束 */}
       {fourCornerBeams.map((bCfg, idx) => (
         <group key={idx} position={bCfg.pos}>
-          {/* 地面探照燈底座 */}
           <mesh position={[0, 0.12, 0]} castShadow>
             <cylinderGeometry args={[0.16, 0.22, 0.24, 12]} />
             <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.3} />
@@ -2429,7 +2434,6 @@ function MovieStudioHexIsland({ center = [0, 0, -14.0], safeLampAngles }) {
             <sphereGeometry args={[0.13, 10, 10]} />
             <meshStandardMaterial color="#fef08a" emissive="#facc15" emissiveIntensity={isNight ? 3.0 : 1.2} />
           </mesh>
-          {/* 下窄(0.06) 上寬(0.88) 的沖天光束 */}
           <group position={[0, 0.22, 0]} ref={(el) => (beamRefs.current[idx] = el)}>
             <mesh position={[0, 2.8, 0]}>
               <cylinderGeometry args={[0.88, 0.06, 5.6, 16, 1, true]} />
@@ -2459,7 +2463,6 @@ function MovieStudioHexIsland({ center = [0, 0, -14.0], safeLampAngles }) {
         </mesh>
       </group>
 
-      {/* 戶外電影攝影機與場記板 */}
       <group position={[1.1, 0, 1.35]} rotation={[0, -0.5, 0]}>
         <mesh position={[0, 0.35, 0]} castShadow>
           <cylinderGeometry args={[0.04, 0.16, 0.7, 6]} />
@@ -3910,7 +3913,6 @@ function SoloHumpbackWhale({ curve, speed = 0.025 }) {
 
     if (spoutRef.current) {
       const pulse = (Math.sin(elapsed * 3.2) + 1) * 0.5;
-      // 底部錨定於鯨魚背部噴氣孔，隨呼吸脈動由下往上噴發擴散
       spoutRef.current.scale.set(0.65 + pulse * 0.75, 0.35 + pulse * 1.35, 0.65 + pulse * 0.75);
     }
   });
