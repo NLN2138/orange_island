@@ -504,6 +504,12 @@ const researchModules = {
         tag: '詞頻常模',
         url: 'https://twvocfreqexam.streamlit.app/',
       },
+            {
+        name: '🚢 耳尖偵探社',
+        desc: '從遊戲中學習華語語音聽辨與規律，提供學習者沉浸式學習體驗。',
+        tag: 'AI輔助教學',
+        url: 'https://script.google.com/macros/s/AKfycbybCC2p1Ze4ONhdjwTkkENGt6kqNeVCLrGxFc2GbCAlau8e3x32xMbHH-Z6jOVqc9ccmw/exec',
+      },
     ],
   },
 };
